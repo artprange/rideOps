@@ -30,6 +30,8 @@ describe('Health endpoints', () => {
     database.end.mockReset().mockResolvedValue(undefined);
 
     const environment: Environment = {
+      NODE_ENV: 'test',
+      WEB_ORIGIN: 'http://localhost:5173',
       PORT: 3000,
       POSTGRES_HOST: '127.0.0.1',
       POSTGRES_PORT: 5434,
