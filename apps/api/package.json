@@ -26,7 +26,8 @@
     "db:migrate": "prisma migrate dev --config prisma.config.ts",
     "db:generate": "prisma generate --config prisma.config.ts",
     "prebuild": "npm run db:generate",
-    "prestart:dev": "npm run db:generate"
+    "prestart:dev": "npm run db:generate",
+    "test:integration": "vitest run --config ./vitest.config.integration.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
