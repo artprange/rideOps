@@ -1,8 +1,14 @@
-import { ConflictException, Inject, Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Inject,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { RegisterDto } from './dto/register.dto.js';
 import { PasswordService } from './password.service.js';
+import type { LoginDto } from './dto/login.dto.js';
 
 @Injectable()
 export class AuthService {
@@ -40,5 +46,39 @@ export class AuthService {
 
       throw error;
     }
+  }
+  async authenticate(input: LoginDto) {
+    const user = await this.prisma.user.findUnique({
+      where: {
+        email: input.email,
+      },
+      select: {
+        id: true,
+        email: true,
+        timezone: true,
+        createdAt: true,
+        passwordHash: true,
+      },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('Invalid email or password.');
+    }
+
+    const matches = await this.passwords.verify(
+      user.passwordHash,
+      input.password,
+    );
+
+    if (!matches) {
+      throw new UnauthorizedException('Invalid email or password.');
+    }
+
+    return {
+      id: user.id,
+      email: user.email,
+      timezone: user.timezone,
+      createdAt: user.createdAt,
+    };
   }
 }
