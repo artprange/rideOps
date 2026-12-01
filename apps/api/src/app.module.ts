@@ -7,6 +7,7 @@ import { fileURLToPath } from 'url';
 import { validateEnvironment } from './config/environment.js';
 import { DatabaseModule } from './database/database.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { RidesModule } from './rides/rides.module.js';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { AuthModule } from './auth/auth.module.js';
     HealthModule,
     DatabaseModule,
     AuthModule,
+    RidesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

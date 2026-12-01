@@ -9,7 +9,7 @@ import {
   Post,
   Req,
   Res,
-  UnauthorizedException,
+  UseGuards,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { CookieOptions, Request, Response } from 'express';
@@ -18,6 +18,9 @@ import { AuthService } from './auth.service.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { SessionService } from './sessions.service.js';
+import { SessionAuthGuard } from './session-auth.guard.js';
+import type { AuthenticatedRequest } from './session-auth.guard.js';
+import { readSessionToken, sessionCookieName } from './session-cookie.js';
 
 @Controller('auth')
 export class AuthController {
@@ -64,15 +67,10 @@ export class AuthController {
   }
 
   @Get('me')
+  @UseGuards(SessionAuthGuard)
   @Header('Cache-Control', 'no-store')
-  async me(@Req() request: Request) {
-    const user = await this.sessions.validate(this.readToken(request));
-
-    if (!user) {
-      throw new UnauthorizedException('Authentication required.');
-    }
-
-    return user;
+  me(@Req() request: AuthenticatedRequest) {
+    return request.user;
   }
 
   @Post('logout')
@@ -105,9 +103,9 @@ export class AuthController {
   }
 
   private cookieName(): string {
-    return this.isProduction()
-      ? '__Host-rideops_session'
-      : 'rideops_session';
+    return sessionCookieName(
+      this.config.getOrThrow('NODE_ENV', { infer: true }),
+    );
   }
 
   private cookieOptions(): CookieOptions {
@@ -120,22 +118,10 @@ export class AuthController {
   }
 
   private isProduction(): boolean {
-    return (
-      this.config.getOrThrow('NODE_ENV', { infer: true }) === 'production'
-    );
+    return this.config.getOrThrow('NODE_ENV', { infer: true }) === 'production';
   }
 
   private readToken(request: Request): string {
-    const cookies: unknown = request.cookies;
-
-    if (typeof cookies !== 'object' || cookies === null) {
-      return '';
-    }
-
-    const token: unknown = (
-      cookies as Record<string, unknown>
-    )[this.cookieName()];
-
-    return typeof token === 'string' ? token : '';
+    return readSessionToken(request, this.cookieName());
   }
 }

@@ -2,6 +2,8 @@
 
 Source: RideOps_Backlog_Engenharia.pdf, dated October 29, 2026. Local identifiers RO-001 through RO-040 correspond to tickets RIDE-001 through RIDE-040 in the source document, preserving their numbering, dependencies, and acceptance criteria.
 
+Tickets RO-041 onward are additions to the original backlog.
+
 ## Branch convention
 
 `roX/featyyy`: the ticket number without leading zeros, followed by a short feature description in lowercase English with hyphens. Examples: RO-001 → `ro1/featdefine-scope`; RO-002 → `ro2/featcreate-monorepo`.
@@ -413,3 +415,16 @@ Export the user's activities as CSV and imported tracks as GPX when supported.
 - [ ] CSV preserves documented headers, units, and timezone.
 - [ ] Export requires authentication and ownership.
 - [ ] Exports exclude other users' data and enforce volume limits.
+
+### RO-041 — Cookie transparency and user notice
+
+Priority: P1 · Size: S · Dependencies (RO numbers): 007,010
+
+Explain how RideOps uses essential authentication cookies through a concise notice and an accessible cookie policy. Review applicable notice and consent requirements before public launch; do not assume that every cookie requires an acceptance banner.
+
+- [ ] Login and registration show a concise explanation of the essential session cookie and link to the cookie policy; the policy is also accessible from the site footer without signing in.
+- [ ] The policy lists actual cookie names, purpose, first-party scope, and lifetime, including the current eight-hour session expiry, and explains logout and browser cookie controls.
+- [ ] The notice explains that blocking the session cookie prevents users from staying signed in.
+- [ ] Essential authentication cookies are distinguished from optional analytics, advertising, or tracking cookies. The notice describes only cookies and technologies actually used by RideOps.
+- [ ] An essential-only implementation does not present a misleading accept/reject choice. If optional technologies are introduced, assess and implement the required consent controls before enabling them, including rejection and withdrawal where applicable.
+- [ ] Notice text and links are in English, keyboard accessible, and readable on mobile without blocking the authentication form.
