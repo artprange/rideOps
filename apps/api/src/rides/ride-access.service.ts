@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Inject,
   Injectable,
   NotFoundException,
@@ -6,19 +7,9 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service.js';
 import { Prisma } from '../generated/prisma/client.js';
-import type { Ride } from '../generated/prisma/client.js';
-
-export type RideChanges = Partial<
-  Pick<
-    Ride,
-    | 'title'
-    | 'startedAt'
-    | 'distanceMeters'
-    | 'elapsedSeconds'
-    | 'elevationGainMeters'
-    | 'notes'
-  >
->;
+import type { CreateRideDto } from './dto/create-ride.dto.js';
+import { ListRidesDto } from './dto/list-rides.dto.js';
+import type { UpdateRideDto } from './dto/update-ride.dto.js';
 
 @Injectable()
 export class RideAccessService {
@@ -42,23 +33,50 @@ export class RideAccessService {
     return ride;
   }
 
-  async update(userId: string, rideId: string, changes: RideChanges) {
+  private parseDate(value: string): Date {
+    const date = new Date(value);
+
+    if (!Number.isFinite(date.getTime())) {
+      throw new BadRequestException('Invalid date.');
+    }
+
+    return date;
+  }
+
+  async update(userId: string, rideId: string, changes: UpdateRideDto) {
     const where = {
       id: rideId,
       ...this.ownerFilter(userId),
     };
 
+    const data: Prisma.RideUpdateInput = {
+      title: changes.title,
+      startedAt:
+        changes.startedAt === undefined
+          ? undefined
+          : this.parseDate(changes.startedAt),
+      distanceMeters:
+        changes.distanceMeters === undefined
+          ? undefined
+          : new Prisma.Decimal(changes.distanceMeters),
+      elapsedSeconds: changes.elapsedSeconds,
+      elevationGainMeters:
+        changes.elevationGainMeters === undefined
+          ? undefined
+          : changes.elevationGainMeters === null
+            ? null
+            : new Prisma.Decimal(changes.elevationGainMeters),
+      notes: changes.notes,
+    };
+
+    if (Object.values(data).every((value) => value === undefined)) {
+      throw new BadRequestException('Provide at least one field to update.');
+    }
+
     try {
       return await this.prisma.ride.update({
         where,
-        data: {
-          title: changes.title,
-          startedAt: changes.startedAt,
-          distanceMeters: changes.distanceMeters,
-          elapsedSeconds: changes.elapsedSeconds,
-          elevationGainMeters: changes.elevationGainMeters,
-          notes: changes.notes,
-        },
+        data,
       });
     } catch (error: unknown) {
       this.handleMissingRide(error);
@@ -78,11 +96,30 @@ export class RideAccessService {
     }
   }
 
-  list(userId: string) {
+  list(userId: string, query: ListRidesDto = new ListRidesDto()) {
+    const owner = this.ownerFilter(userId);
+
+    const from =
+      query.from === undefined ? undefined : this.parseDate(query.from);
+
+    const to = query.to === undefined ? undefined : this.parseDate(query.to);
+
+    if (from && to && from.getTime() >= to.getTime()) {
+      throw new BadRequestException('from must be earlier than to.');
+    }
+
     return this.prisma.ride.findMany({
-      where: this.ownerFilter(userId),
+      where: {
+        ...owner,
+        source: query.source,
+        startedAt: {
+          gte: from,
+          lt: to,
+        },
+      },
       orderBy: [{ startedAt: 'desc' }, { id: 'desc' }],
-      take: 50,
+      skip: (query.page - 1) * query.limit,
+      take: query.limit,
     });
   }
 
@@ -119,5 +156,24 @@ export class RideAccessService {
     }
 
     throw error;
+  }
+  create(userId: string, input: CreateRideDto) {
+    const owner = this.ownerFilter(userId);
+
+    return this.prisma.ride.create({
+      data: {
+        ...owner,
+        source: 'MANUAL',
+        title: input.title,
+        startedAt: this.parseDate(input.startedAt),
+        distanceMeters: new Prisma.Decimal(input.distanceMeters),
+        elapsedSeconds: input.elapsedSeconds ?? null,
+        elevationGainMeters:
+          input.elevationGainMeters == null
+            ? null
+            : new Prisma.Decimal(input.elevationGainMeters),
+        notes: input.notes ?? null,
+      },
+    });
   }
 }
