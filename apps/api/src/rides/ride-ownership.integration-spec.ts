@@ -1,12 +1,17 @@
 import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
-import { NotFoundException, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { TestingModule } from '@nestjs/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaService } from '../database/prisma.service.js';
 import { AppModule } from '../app.module.js';
 import { RideAccessService } from './ride-access.service.js';
+import { ListRidesDto } from './dto/list-rides.dto.js';
 
 describe('Ride ownership with PostgreSQL', () => {
   let module: TestingModule;
@@ -70,8 +75,6 @@ describe('Ride ownership with PostgreSQL', () => {
               RideAccessService,
               {
                 provide: PrismaService,
-                // Expose only the transaction delegate used by this service.
-                // The outer module owns the Prisma client's lifecycle.
                 useValue: { ride: tx.ride },
               },
             ],
@@ -143,6 +146,106 @@ describe('Ride ownership with PostgreSQL', () => {
             await expect(
               tx.ride.findUnique({ where: { id: bobRide.id } }),
             ).resolves.toEqual(bobRide);
+
+            const owner = await createUser();
+
+            const created = await rides.create(owner.id, {
+              title: 'Manual creation test',
+              startedAt: '2026-12-01T09:00:00-03:00',
+              distanceMeters: 12500.125,
+              elapsedSeconds: 0,
+            });
+
+            expect(created.userId).toBe(owner.id);
+            expect(created.source).toBe('MANUAL');
+            expect(created.startedAt.toISOString()).toBe(
+              '2026-12-01T12:00:00.000Z',
+            );
+            expect(created.distanceMeters.toString()).toBe('12500.125');
+            expect(created.elapsedSeconds).toBe(0);
+            expect(created.elevationGainMeters).toBeNull();
+            expect(created.notes).toBeNull();
+
+            const tied = await rides.create(owner.id, {
+              title: 'Same timestamp',
+              startedAt: '2026-12-01T12:00:00Z',
+              distanceMeters: 1000,
+            });
+
+            await rides.create(owner.id, {
+              title: 'Before range',
+              startedAt: '2026-12-01T11:00:00Z',
+              distanceMeters: 1000,
+            });
+
+            await rides.create(owner.id, {
+              title: 'At exclusive end',
+              startedAt: '2026-12-01T14:00:00Z',
+              distanceMeters: 1000,
+            });
+
+            await tx.ride.create({
+              data: {
+                userId: owner.id,
+                source: 'GPX',
+                title: 'Imported fixture',
+                startedAt: new Date('2026-12-01T13:00:00Z'),
+                distanceMeters: 9000,
+              },
+            });
+
+            const query = Object.assign(new ListRidesDto(), {
+              source: 'MANUAL' as const,
+              from: '2026-12-01T12:00:00Z',
+              to: '2026-12-01T14:00:00Z',
+              limit: 1,
+            });
+
+            const firstPage = await rides.list(owner.id, query);
+            const secondPage = await rides.list(owner.id, {
+              ...query,
+              page: 2,
+            });
+            const thirdPage = await rides.list(owner.id, {
+              ...query,
+              page: 3,
+            });
+
+            const expectedIds = [created.id, tied.id].sort().reverse();
+
+            expect(firstPage.map((ride) => ride.id)).toEqual([expectedIds[0]]);
+            expect(secondPage.map((ride) => ride.id)).toEqual([expectedIds[1]]);
+            expect(thirdPage).toEqual([]);
+
+            expect(() =>
+              rides.list(owner.id, {
+                ...query,
+                from: query.to,
+              }),
+            ).toThrow(BadRequestException);
+
+            const updated = await rides.update(owner.id, created.id, {
+              notes: 'Updated notes',
+              elevationGainMeters: 42.125,
+            });
+
+            expect(updated.notes).toBe('Updated notes');
+            expect(updated.elevationGainMeters?.toString()).toBe('42.125');
+            expect(updated.title).toBe(created.title);
+            expect(updated.distanceMeters.toString()).toBe('12500.125');
+
+            const cleared = await rides.update(owner.id, created.id, {
+              notes: null,
+              elevationGainMeters: null,
+            });
+
+            expect(cleared.notes).toBeNull();
+            expect(cleared.elevationGainMeters).toBeNull();
+            expect(cleared.elapsedSeconds).toBe(0);
+
+            await expect(
+              rides.update(owner.id, created.id, {}),
+            ).rejects.toBeInstanceOf(BadRequestException);
           } finally {
             await scopedModule.close();
           }
