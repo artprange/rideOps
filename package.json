@@ -17,10 +17,16 @@
     "test:e2e": "npm run test:e2e --workspace=apps/api",
     "build": "npm run build --workspace=@rideops/shared && npm run build --workspace=apps/api && npm run build --workspace=apps/web",
     "check": "npm run lint && npm run typecheck && npm test && npm run test:e2e && npm run build",
-    "precheck": "npm run db:generate --workspace=apps/api"
+    "precheck": "npm run db:generate --workspace=apps/api",
+    "lint:staged": "lint-staged",
+    "prepare": "node .husky/install.mjs"
   },
   "workspaces": [
     "apps/*",
     "packages/*"
-  ]
+  ],
+  "devDependencies": {
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.3"
+  }
 }

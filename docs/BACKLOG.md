@@ -428,3 +428,42 @@ Explain how RideOps uses essential authentication cookies through a concise noti
 - [ ] Essential authentication cookies are distinguished from optional analytics, advertising, or tracking cookies. The notice describes only cookies and technologies actually used by RideOps.
 - [ ] An essential-only implementation does not present a misleading accept/reject choice. If optional technologies are introduced, assess and implement the required consent controls before enabling them, including rejection and withdrawal where applicable.
 - [ ] Notice text and links are in English, keyboard accessible, and readable on mobile without blocking the authentication form.
+
+### RO-042 — Reuse the password visibility component in login
+
+Priority: P1 · Size: S · Dependencies (RO numbers): 010
+
+Use the existing shared PasswordInput component across authentication forms.
+
+- [ ] Login uses the same PasswordInput component as registration and confirmation.
+- [ ] Passwords are hidden initially; each eye button independently toggles visibility.
+- [ ] Toggle buttons support keyboard navigation, accessible labels, and disabled states.
+- [ ] Toggling visibility preserves the entered value and never submits the form.
+- [ ] Login continues accepting existing passwords without applying registration complexity rules.
+
+### RO-043 — Searchable timezone selector
+
+Priority: P1 · Size: M · Dependencies (RO numbers): 010
+
+Replace the registration timezone text input with a searchable dropdown of supported IANA timezones.
+
+- [ ] The dropdown includes the complete supported timezone list, including UTC.
+- [ ] Available options are compatible with backend timezone validation.
+- [ ] The browser timezone is selected initially when supported; otherwise, UTC is selected.
+- [ ] Users can search by timezone identifier and select another timezone.
+- [ ] The API receives the IANA identifier, rather than a display label or fixed UTC offset.
+- [ ] Keyboard navigation, accessible labels, empty search results, and mobile layout work correctly.
+
+### RO-044 — Registration success and error toasts
+
+Priority: P1 · Size: S · Dependencies (RO numbers): 010
+
+Add reusable application notifications and connect them to registration outcomes.
+
+- [ ] Successful registration shows a success toast only after the API confirms account creation.
+- [ ] The success message explains that the user can now sign in.
+- [ ] Failed registration shows a readable error toast without exposing internal details.
+- [ ] Field validation and password requirements remain visible within the form.
+- [ ] Each submission produces at most one outcome toast, including across rerenders or navigation.
+- [ ] Toasts are accessible to screen readers, dismissible, and usable on mobile.
+- [ ] Notifications never display passwords or session tokens.

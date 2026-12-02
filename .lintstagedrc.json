@@ -1,0 +1,5 @@
+{
+  "apps/api/**/*.{js,mjs,cjs,ts,tsx}": "npm exec --workspace=apps/api -- eslint --max-warnings=0 --no-warn-ignored",
+  "apps/web/**/*.{js,mjs,cjs,ts,tsx}": "npm exec --workspace=apps/web -- eslint --max-warnings=0 --no-warn-ignored",
+  "packages/shared/**/*.{js,mjs,cjs,ts,tsx}": "npm exec --workspace=@rideops/shared -- eslint --max-warnings=0 --no-warn-ignored"
+}
