@@ -130,7 +130,25 @@ CI uses disposable configuration without real credentials.
 Database behavior in automated health tests uses a mocked driver.
 
 Run `npm run check` locally before opening a pull request.
-Local hooks, if added, do not replace CI.
+Local hooks do not replace CI.
+
+## Git hooks
+
+Installing dependencies at the repository root with `npm ci` or `npm install`
+automatically activates Husky for this checkout.
+
+- Before a commit, lint-staged runs ESLint on staged JavaScript and TypeScript
+  files in each workspace. Warnings and errors block the commit. The hook does
+  not automatically fix files.
+- Before a push, Husky runs `npm run check`, including Prisma client generation,
+  lint, typecheck, unit tests, HTTP tests, and builds.
+
+Configure the local environment as described above before pushing. These checks
+do not require a running PostgreSQL instance; database integration tests remain
+a separate command.
+
+To reactivate hooks in an existing checkout, run `npm run prepare`.
+Hook installation is skipped in CI, in production, or when `HUSKY=0`.
 
 ## Database migrations
 
