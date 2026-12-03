@@ -1,6 +1,7 @@
+import type { RideResponse } from '@rideops/shared';
 import type { Ride } from '../generated/prisma/client.js';
 
-export function toRideResponse(ride: Ride) {
+function toRideResponse(ride: Ride): RideResponse {
   return {
     id: ride.id,
     source: ride.source,
@@ -14,3 +15,5 @@ export function toRideResponse(ride: Ride) {
     updatedAt: ride.updatedAt.toISOString(),
   };
 }
+
+export { toRideResponse };
