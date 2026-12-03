@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+
 import { passwordInputStyles as styles } from "./styles";
 import type { PasswordInputProps } from "./types";
 
@@ -16,7 +19,7 @@ function PasswordInput({
 
   return (
     <div className={styles.container}>
-      <input
+      <Input
         {...inputProps}
         id={id}
         className={styles.input}
@@ -24,7 +27,9 @@ function PasswordInput({
         disabled={disabled}
       />
 
-      <button
+      <Button
+        variant="ghost"
+        size="icon"
         className={styles.toggle}
         type="button"
         aria-label={toggleLabel}
@@ -38,7 +43,7 @@ function PasswordInput({
         ) : (
           <Eye size={20} aria-hidden="true" />
         )}
-      </button>
+      </Button>
     </div>
   );
 }

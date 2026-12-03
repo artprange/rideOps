@@ -1,75 +1,44 @@
-# React + TypeScript + Vite
+# RideOps web
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React, Vite, TypeScript, TanStack Router, TanStack Query, and Tailwind CSS.
 
-Currently, two official plugins are available:
+## Development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+From the repository root, run `npm run dev:web`. From this directory, run
+`npm run dev`. The frontend uses port 5173 and proxies `/api` requests to
+`http://127.0.0.1:3000`. Start the API separately with `npm run dev:api` from
+the repository root.
 
-## React Compiler
+## UI components
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+shadcn/ui is configured in `components.json` using the Radix Nova style.
+Generated primitives live in `src/components/ui`; this directory uses shadcn's
+standard file layout. Button variants are extracted to `button-variants.ts`
+so the Button module remains compatible with the React Fast Refresh lint rule.
+Preserve that separation when updating the generated Button component.
 
-## Expanding the ESLint configuration
+Application components retain the `Component/index.tsx`, `types.ts`, and
+`styles.ts` convention. Style objects and their keys use camelCase. Compose
+shadcn primitives in these components; keep authentication and API behavior in
+the application layer.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+`@/` resolves to `src/` in both TypeScript and Vite. Theme colors, fonts, and
+radius tokens live in `src/index.css`; the primary color is RideOps green.
+Generated primitives retain their upstream variant implementation.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+To add a component, run the installed CLI from this directory:
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm exec -- shadcn add component-name
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Review generated changes before replacing customized components. Login and
+registration use Card, Input, Label, Button, and Alert. PasswordInput composes
+Input and Button for the visibility toggle on both screens. The timezone
+selector and toast notifications remain separate backlog work.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Verification
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
+From the repository root, run `npm run check` for lint, typechecking, API unit
+and HTTP tests, and builds. These checks do not include browser interaction
+tests; verify the authentication screens in the browser after UI changes.
