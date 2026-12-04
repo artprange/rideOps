@@ -40,5 +40,25 @@ selector and toast notifications remain separate backlog work.
 ## Verification
 
 From the repository root, run `npm run check` for lint, typechecking, API unit
-and HTTP tests, and builds. These checks do not include browser interaction
-tests; verify the authentication screens in the browser after UI changes.
+and HTTP tests, and builds.
+
+For browser tests, install Chromium once from the repository root:
+
+```bash
+npm exec --workspace=apps/web -- playwright install --with-deps chromium
+```
+
+Then run `npm run test:browser` from the repository root. Docker must be running,
+and ports 55432 (PostgreSQL), 3100 (API), and 5174 (web) must be free. The runner
+creates an isolated Compose project with temporary database storage, generates
+credentials, applies migrations, seeds 10 rides, and starts the test servers.
+It removes the test container and network after success or failure.
+
+The Chromium test signs in, creates a ride, views it, edits it, and verifies the
+saved values after a reload and through the API. Regular development servers
+can remain running. Run the root command rather than the web workspace script;
+the latter expects the isolated environment to have been prepared already.
+
+Browser reports and failure traces are generated in `playwright-report/` and
+`test-results/` inside this workspace and are ignored by Git. The CI workflow
+runs both `npm run check` and `npm run test:browser`.

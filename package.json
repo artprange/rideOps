@@ -14,6 +14,7 @@
     "lint": "npm run lint --workspaces",
     "typecheck": "npm run build --workspace=@rideops/shared && npm run typecheck --workspaces",
     "test": "npm run test --workspace=apps/api",
+    "test:browser": "bash scripts/test-browser.sh",
     "test:e2e": "npm run test:e2e --workspace=apps/api",
     "build": "npm run build --workspace=@rideops/shared && npm run build --workspace=apps/api && npm run build --workspace=apps/web",
     "check": "npm run lint && npm run typecheck && npm test && npm run test:e2e && npm run build",
