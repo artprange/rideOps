@@ -54,3 +54,9 @@ jobs:
 
       - name: Run quality checks
         run: npm run check
+
+      - name: Install browser test dependencies
+        run: npm exec --workspace=apps/web -- playwright install --with-deps chromium
+
+      - name: Run browser tests
+        run: npm run test:browser
