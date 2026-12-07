@@ -1,5 +1,6 @@
 generator client {
   provider            = "prisma-client"
+  previewFeatures     = ["partialIndexes"]
   output              = "../src/generated/prisma"
   moduleFormat        = "esm"
   importFileExtension = "js"
@@ -14,6 +15,12 @@ enum RideSource {
   GPX
 }
 
+enum ImportStatus {
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
 model User {
   id           String   @id @default(uuid()) @db.Uuid
   email        String   @unique
@@ -24,6 +31,7 @@ model User {
 
   rides    Ride[]
   sessions Session[]
+  imports  ImportRecord[]
 }
 
 model Ride {
@@ -39,7 +47,11 @@ model Ride {
   createdAt           DateTime   @default(now()) @db.Timestamptz(3)
   updatedAt           DateTime   @updatedAt @db.Timestamptz(3)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  user         User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  track        Track?
+  importRecord ImportRecord?
+
+  @@unique([id, userId])
 }
 
 model Session {
@@ -53,4 +65,46 @@ model Session {
 
   @@index([userId])
   @@index([expiresAt])
+}
+
+model Track {
+  id        String   @id @default(uuid()) @db.Uuid
+  rideId    String   @unique @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  ride   Ride         @relation(fields: [rideId], references: [id], onDelete: Cascade)
+  points TrackPoint[]
+}
+
+model TrackPoint {
+  trackId         String    @db.Uuid
+  segmentIndex    Int
+  sequence        Int
+  latitude        Float     @db.DoublePrecision
+  longitude       Float     @db.DoublePrecision
+  elevationMeters Decimal?  @db.Decimal(10, 3)
+  recordedAt      DateTime? @db.Timestamptz(3)
+
+  track Track @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@id([trackId, segmentIndex, sequence])
+}
+
+model ImportRecord {
+  id         String       @id @default(uuid()) @db.Uuid
+  userId     String       @db.Uuid
+  rideId     String?      @db.Uuid
+  checksum   String       @db.VarChar(64)
+  status     ImportStatus @default(PROCESSING)
+  errorCode  String?      @db.VarChar(100)
+  createdAt  DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime     @updatedAt @db.Timestamptz(3)
+  finishedAt DateTime?    @db.Timestamptz(3)
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  ride Ride? @relation(fields: [rideId, userId], references: [id, userId], onDelete: Cascade)
+
+  @@unique([rideId, userId])
+  @@unique([userId, checksum], where: { status: "COMPLETED" }, map: "ImportRecord_completed_checksum_key")
+  @@index([userId, createdAt])
 }
