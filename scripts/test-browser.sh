@@ -66,4 +66,6 @@ npm exec --workspace=apps/api -- \
 
 npm run db:seed --workspace=apps/api
 
+npm run test:integration --workspace=apps/api
+
 npm run test:browser --workspace=apps/web
